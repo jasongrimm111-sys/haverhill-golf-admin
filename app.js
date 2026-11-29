@@ -5,8 +5,9 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const { icon, avatar, esc, toast } = UI;
   const when = at => at ? new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-  const ago = at => { const m = Math.round((Date.now() - new Date(at)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
-  const dur = ms => { const h = ms / 3600e3; return h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : h < 48 ? (Math.round(h * 10) / 10) + ' h' : Math.round(h / 24) + ' days'; };
+  const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const ago = at => { const m = Math.round((Date.now() - new Date(at)) / 60000); return m < 1 ? 'just now' : m < 60 ? plural(m, 'minute') + ' ago' : m < 1440 ? plural(Math.round(m / 60), 'hour') + ' ago' : plural(Math.round(m / 1440), 'day') + ' ago'; };
+  const dur = ms => { const h = ms / 3600e3; return h < 1 ? plural(Math.max(1, Math.round(h * 60)), 'minute') : h < 48 ? (Math.round(h * 10) / 10) + (Math.round(h * 10) === 10 ? ' hour' : ' hours') : plural(Math.round(h / 24), 'day'); };
   const first = n => String(n || '').trim().split(/\s+/).find(w => !/^(mr|mrs|ms|miss|dr)\.?$/i.test(w)) || 'there';
   const ROLES = { owner: ['Owner', 'Everything, including users and roles', ['overview', 'enquiries', 'applications', 'text', 'menu', 'users', 'activity']], manager: ['Manager', 'Enquiries, applications, website text and menu', ['overview', 'enquiries', 'applications', 'text', 'menu', 'activity']],
     membership: ['Membership secretary', 'Applications and enquiries', ['overview', 'applications', 'enquiries']], staff: ['Enquiries team', 'Enquiries only', ['overview', 'enquiries']], editor: ['Website editor', 'Website text and menu', ['text', 'menu']] };
