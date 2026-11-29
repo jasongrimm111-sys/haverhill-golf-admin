@@ -138,6 +138,8 @@
   const replyEmail = (e, t, by) => { const link = `${C.site}enquiry.html?t=${e.id}&k=${e.key}`;
     return { to: e.email, subject: `Re: your enquiry to Haverhill Golf Club (${e.id})`, heading: 'A reply to your enquiry', image: 'holes/hole-11-1.jpg', kind: 'enquiry-reply', ref: e.id,
       text: `Dear ${first(e.name)},\n\n${t}\n\nKind regards,\n${by}\nHaverhill Golf Club\n\nTo reply, or to see the whole conversation, please use your private link:\n\nView and reply: ${link}\n\nReplies to this email are not read, so please use the link above.` }; };
+  // keeps the customer's conversation page up to date (an encrypted copy on the website)
+  const pub = async e => { try { await St.publishConversation(e); e.published = e.updated || e.created; } catch (err) { console.warn('conversation page not updated', err); } };
   function enquiry(id, sub) {
     const e = S.data.enquiries.find(x => x.id === id); if (!e) { view.innerHTML = `<div class="empty">${icon('search', 30)}<p>That enquiry wasn’t found. <a href="#/enquiries">Back to enquiries</a></p></div>`; return; }
     const st = eState(e), link = `${C.site}enquiry.html?t=${e.id}&k=${e.key}`, mails = mailsFor(e.id), toThem = mails.filter(m => m.kind !== 'alert'), toClub = mails.filter(m => m.kind === 'alert');
@@ -163,10 +165,11 @@
       <div><div class="card"><h3>Contact</h3><dl><dt>Email</dt><dd><a href="mailto:${esc(e.email)}">${esc(e.email)}</a></dd>${e.phone ? `<dt>Phone</dt><dd><a href="tel:${esc(e.phone.replace(/\s/g, ''))}">${esc(e.phone)}</a></dd>` : ''}
           <dt>Type</dt><dd><select class="inp sm" id="type">${Object.entries(TOPICS).map(([k, t]) => `<option value="${k}" ${e.topic === k ? 'selected' : ''}>${t}</option>`).join('')}</select></dd>
           ${Object.entries(e.details || {}).map(([k, v]) => `<dt>${esc(DETAIL[k] || k)}</dt><dd>${esc(v)}</dd>`).join('')}${e.page ? `<dt>Sent from</dt><dd>${esc(e.page)}</dd>` : ''}</dl>
-          <a class="btn sm ghost link-btn" href="${esc(link)}" target="_blank" rel="noopener">${icon('link', 14)} Their conversation page</a>${C.live ? '' : '<p class="small muted">The conversation page opens once the website’s server is switched on.</p>'}</div>
+          <a class="btn sm ghost link-btn" href="${esc(link)}" target="_blank" rel="noopener">${icon('link', 14)} Their conversation page</a><p class="small muted">What they see. Changes appear there about a minute after you make them.</p></div>
         <div class="card"><h3>History</h3><ul class="hist">${(e.history || []).slice().reverse().map(h => `<li><span class="hist-dot"></span><span><b>${esc(h.what)}</b>${h.by ? ' · ' + esc(h.by) : ''}<small>${when(h.at)}</small></span></li>`).join('')}</ul></div></div></div>`;
     bindMails();
-    const save = (what, btn) => busy(btn, async () => { e.updated = new Date().toISOString(); (e.history = e.history || []).push({ at: e.updated, what, by: S.user.name }); await St.saveItems('enquiries', [e], `Enquiry ${e.id}: ${what}`); St.audit(`Enquiry ${e.id}: ${what}`, e.id); shell(); markNav(); enquiry(id, sub); toast(what); });
+    if (e.key && (!e.published || e.published < (e.updated || e.created))) pub(e).then(() => { if (e.published) St.saveItems('enquiries', [e], `Enquiry ${e.id}: conversation page published`).catch(() => {}); });
+    const save = (what, btn) => busy(btn, async () => { e.updated = new Date().toISOString(); (e.history = e.history || []).push({ at: e.updated, what, by: S.user.name }); await pub(e); await St.saveItems('enquiries', [e], `Enquiry ${e.id}: ${what}`); St.audit(`Enquiry ${e.id}: ${what}`, e.id); shell(); markNav(); enquiry(id, sub); toast(what); });
     const cl = $('#close'); if (cl) cl.onclick = ev => { e.status = 'closed'; e.needsReply = false; save('Closed', ev.currentTarget); };
     const ro = $('#reopen'); if (ro) ro.onclick = ev => { e.status = 'open'; save('Reopened', ev.currentTarget); };
     const nr = $('#noreply'); if (nr) nr.onclick = ev => { e.needsReply = false; save('Marked as no reply needed', ev.currentTarget); };
@@ -176,7 +179,7 @@
     $('#send').onclick = ev => { const t = $('#msg').value.trim(); if (!t) return toast('Write a reply first', 'bad'); const by = S.user.name;
       busy(ev.currentTarget, async () => { const m = replyEmail(e, t, by); e.messages.push({ from: 'staff', by, at: new Date().toISOString(), text: t }); e.needsReply = false; if ($('#closeToo').checked) e.status = 'closed';
         e.updated = new Date().toISOString(); (e.history = e.history || []).push({ at: e.updated, what: 'Replied' + (e.status === 'closed' ? ' and closed' : ''), by });
-        await St.saveItems('enquiries', [e], `Enquiry ${e.id}: replied`); await St.email(m.to, m.subject, m.text, { kind: m.kind, ref: m.ref, heading: m.heading, image: m.image });
+        await pub(e); await St.saveItems('enquiries', [e], `Enquiry ${e.id}: replied`); await St.email(m.to, m.subject, m.text, { kind: m.kind, ref: m.ref, heading: m.heading, image: m.image });
         St.audit(`Enquiry ${e.id}: replied`, e.id); await St.loadAll().catch(() => {}); shell(); markNav(); enquiry(id); toast('Reply sent'); }, 'Sending…'); };
     $('#note').onclick = ev => { const t = $('#msg').value.trim(); if (!t) return toast('Write the note first', 'bad'); e.messages.push({ from: 'staff', internal: true, by: S.user.name, at: new Date().toISOString(), text: t }); save('Internal note added', ev.currentTarget); };
   }

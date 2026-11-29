@@ -116,5 +116,15 @@
   async function menu() { const [cur, def] = await Promise.all([S.gh.get(CONF.siteRepo, 'menu.json'), fetch(CONF.site + 'menu-default.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json())]); return { menu: (cur && cur.data) || def, def }; }
   async function saveMenu(m, what) { const cur = await S.gh.get(CONF.siteRepo, 'menu.json'); await S.gh.put(CONF.siteRepo, 'menu.json', { ...m, custom: true, updated: new Date().toISOString(), by: S.user.name }, cur && cur.sha, 'Menu: ' + what); audit('Menu: ' + what); }
   async function resetMenu(def) { const cur = await S.gh.get(CONF.siteRepo, 'menu.json'); await S.gh.put(CONF.siteRepo, 'menu.json', { ...def, custom: false }, cur && cur.sha, 'Menu: restored the original'); audit('Menu: restored the original'); }
-  root.HGCStore = { CONF, S, menu, saveMenu, resetMenu, getVault, signIn, resume, signOut, setup, users, addUser, setRole, removeUser, renameUser, changePassword, resetCreate, resetUse, bioSetup, bioSignIn, loadAll, saveItems, email, audit, content, saveContent };
+  // ---------- the customer's conversation page: an encrypted copy in the website (conversations/E-XXXXXX.json). The key is the
+  // SHA-256 of the private key in the customer's link, so only that link can read it. Internal notes are never included.
+  async function publishConversation(e) {
+    if (!e || !e.key) return;
+    const doc = { id: e.id, status: e.status, topic: e.topicLabel || e.topic, updated: e.updated, messages: e.messages.filter(m => !m.internal).map(m => ({ from: m.from, at: m.at, text: m.text, by: m.from === 'staff' ? (m.by || 'Haverhill Golf Club') : undefined })) };
+    const raw = await crypto.subtle.digest('SHA-256', te.encode(e.key)), key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(doc))));
+    const p = 'conversations/' + e.id + '.json';
+    for (let i = 0; i < 3; i++) { try { const cur = await S.gh.get(CONF.siteRepo, p); await S.gh.put(CONF.siteRepo, p, { v: 1, iv: b64(iv), ct: b64(ct) }, cur && cur.sha, 'Conversation ' + e.id + ' (encrypted)'); return; } catch (err) { if (![409, 422].includes(err.status) || i === 2) throw err; } }
+  }
+  root.HGCStore = { CONF, S, publishConversation, menu, saveMenu, resetMenu, getVault, signIn, resume, signOut, setup, users, addUser, setRole, removeUser, renameUser, changePassword, resetCreate, resetUse, bioSetup, bioSignIn, loadAll, saveItems, email, audit, content, saveContent };
 })(this);
