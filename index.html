@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: https://haverhill.grimmittgames.com; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://haverhill.grimmittgames.com; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin · Haverhill Golf Club</title>
+<link rel="icon" href="crest.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css?v=20261130a">
+</head>
+<body>
+<div id="loading" class="loading"><div class="ld-crest" aria-hidden="true"><svg viewBox="0 0 150 150"><circle class="ld-ring2" cx="75" cy="75" r="70"/><circle class="ld-ring" cx="75" cy="75" r="70"/><g class="ld-orbit"><circle class="ld-ball" cx="75" cy="5" r="4.5"/></g></svg><img src="crest.png" alt=""></div><b>Haverhill Golf Club</b><p role="status">Loading</p></div>
+<div id="auth" class="auth" hidden><div class="auth-pic"><img src="signin.jpg" alt=""><div><img src="crest.png" alt="" width="70" height="70"><h2>Haverhill Golf Club</h2><p>Administration</p></div></div><div class="auth-side"><div class="auth-card" id="authCard"></div></div></div>
+<div id="app" class="app" hidden>
+  <aside id="side" class="side"></aside>
+  <main class="main"><div class="top"><button class="btn sm" id="menu" aria-label="Menu">Menu</button><span class="grow"></span><button class="btn sm" id="refresh">Check for new messages</button></div><div id="view" class="view"></div></main>
+</div>
+<script src="security.js?v=20261130a"></script>
+<script src="store.js?v=20261130a"></script>
+<script src="menu-view.js?v=20261130a"></script>
+<script src="app.js?v=20261130a"></script>
+</body>
+</html>
