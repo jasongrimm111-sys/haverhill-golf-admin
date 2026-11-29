@@ -93,6 +93,8 @@
 
   // ---------- shared ----------
   const eState = e => e.status === 'closed' ? 'closed' : e.needsReply ? 'reply' : 'waiting';
+  // after reopening: needs a reply if the customer sent the last message (internal notes don't count)
+  const lastFromThem = e => { const m = e.messages.filter(x => !x.internal).pop(); return !!m && m.from !== 'staff'; };
   const E_LABEL = { reply: 'Needs a reply', waiting: 'Awaiting their response', closed: 'Closed' };
   const mailsFor = id => S.data.outbox.filter(m => m.ref === id).sort((x, y) => String(x.at).localeCompare(String(y.at)));
   const openMail = mid => { const m = S.data.outbox.find(x => x.id === mid); if (m) UI.viewEmail(m, C.site, when); };
@@ -155,7 +157,7 @@
         ${ml ? `<button class="mail-link" data-mail="${esc(ml.id)}">${icon('mail', 14)} ${m.from === 'staff' ? 'Emailed to them' : 'Confirmation emailed'} · ${UI.status(ml)} · View email</button>` : ''}</div></div>`; }).join('');
     view.innerHTML = `<a class="back" href="#/enquiries">${icon('back', 16)} All enquiries</a>
       <div class="vh person"><div class="ph">${avatar(e.name, 56)}<div><p class="eyebrow">${esc(e.id)} · ${esc(e.topicLabel || TOPICS[e.topic])}</p><h1>${esc(e.name)}</h1><p class="pills"><span class="pill ${st}">${E_LABEL[st]}</span><span class="muted small">Received ${when(e.created)}</span></p></div></div>
-      <div class="acts">${st === 'closed' ? `<button class="btn" id="reopen">Reopen</button>` : `${st === 'reply' ? '<button class="btn" id="noreply">No reply needed</button>' : ''}<button class="btn" id="close">${icon('check', 16)} Close enquiry</button>`}</div></div>
+      <div class="acts">${st === 'closed' ? `<button class="btn" id="reopen">Reopen</button>` : `<button class="btn" id="close">${icon('check', 16)} Close enquiry</button>`}</div></div>
       <div class="cols"><div>
         <div class="seg"><a href="#/enquiry/${e.id}" class="${tab === 'conversation' ? 'on' : ''}">${icon('chat', 16)} Conversation</a><a href="#/enquiry/${e.id}/emails" class="${tab === 'emails' ? 'on' : ''}">${icon('mail', 16)} Emails <span class="cnt">${mails.length}</span></a></div>
         ${tab === 'conversation' ? `<div class="card"><div class="thread">${thread}</div>
@@ -178,10 +180,9 @@
     if (e.key && (!e.published || e.published < (e.updated || e.created))) pub(e).then(() => { if (e.published) St.saveItems('enquiries', [e], `Enquiry ${e.id}: conversation page published`).catch(() => {}); });
     const save = (what, btn) => busy(btn, async () => { e.updated = new Date().toISOString(); (e.history = e.history || []).push({ at: e.updated, what, by: S.user.name }); await pub(e); await St.saveItems('enquiries', [e], `Enquiry ${e.id}: ${what}`); St.audit(`Enquiry ${e.id}: ${what}`, e.id); shell(); markNav(); enquiry(id, sub); toast(what); });
     const cl = $('#close'); if (cl) cl.onclick = ev => { e.status = 'closed'; e.needsReply = false; save('Closed', ev.currentTarget); };
-    const ro = $('#reopen'); if (ro) ro.onclick = ev => { e.status = 'open'; save('Reopened', ev.currentTarget); };
-    const nr = $('#noreply'); if (nr) nr.onclick = ev => { e.needsReply = false; save('Marked as no reply needed', ev.currentTarget); };
+    const ro = $('#reopen'); if (ro) ro.onclick = ev => { e.status = 'open'; e.needsReply = lastFromThem(e); save('Reopened', ev.currentTarget); };
     $('#note').onclick = ev => { const t = $('#noteTxt').value.trim(); if (!t) return toast('Write the note first', 'bad'); e.messages.push({ from: 'staff', internal: true, by: S.user.name, at: new Date().toISOString(), text: t }); save('Internal note added', ev.currentTarget); };
-    const ro2 = $('#reopen2'); if (ro2) ro2.onclick = ev => { e.status = 'open'; save('Reopened', ev.currentTarget); };
+    const ro2 = $('#reopen2'); if (ro2) ro2.onclick = ev => { e.status = 'open'; e.needsReply = lastFromThem(e); save('Reopened', ev.currentTarget); };
     if (tab !== 'conversation' || st === 'closed') return;
     $('#preview').onclick = () => { const t = $('#msg').value.trim(); if (!t) return toast('Write a reply first', 'bad'); UI.viewEmail({ ...replyEmail(e, t, S.user.name), status: 'preview', at: new Date().toISOString(), by: S.user.name }, C.site, when); };
     $('#send').onclick = ev => { const t = $('#msg').value.trim(); if (!t) return toast('Write a reply first', 'bad'); const by = S.user.name;
