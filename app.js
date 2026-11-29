@@ -159,10 +159,10 @@
       <div class="cols"><div>
         <div class="seg"><a href="#/enquiry/${e.id}" class="${tab === 'conversation' ? 'on' : ''}">${icon('chat', 16)} Conversation</a><a href="#/enquiry/${e.id}/emails" class="${tab === 'emails' ? 'on' : ''}">${icon('mail', 16)} Emails <span class="cnt">${mails.length}</span></a></div>
         ${tab === 'conversation' ? `<div class="card"><div class="thread">${thread}</div>
-          <div class="composer"><label class="f">Reply to ${esc(first(e.name))}<textarea class="inp" id="msg" rows="6" placeholder="Just answer their last message…"></textarea></label>
+          ${st === 'closed' ? `<div class="composer closed-box">${icon('lock', 18)}<div><b>This enquiry is closed</b><p class="small muted">Reopen it to send ${esc(first(e.name))} a reply.</p></div><button class="btn" id="reopen2">Reopen to reply</button></div>` : `<div class="composer"><label class="f">Reply to ${esc(first(e.name))}<textarea class="inp" id="msg" rows="6" placeholder="Just answer their last message…"></textarea></label>
             <p class="hint">${icon('mail', 14)} No need for a greeting or sign-off: the email adds “Dear ${esc(first(e.name))},” at the top and “Kind regards, ${esc(S.user.name)}” at the end. Use Preview email to see it.</p>
             <div class="acts"><button class="btn pri" id="send">${icon('send', 16)} Send reply</button><button class="btn" id="preview">${icon('eye', 16)} Preview email</button><label class="chk"><input type="checkbox" id="closeToo"> <span>Close the enquiry too</span></label></div>
-            <p class="small muted">Emailed to ${esc(e.email)} with a private link so they can reply.</p></div></div>
+            <p class="small muted">Emailed to ${esc(e.email)} with a private link so they can reply.</p></div>`}</div>
           ${e.chat ? `<details class="card"><summary><b>Their “Ask the club” chat</b></summary><pre class="chat">${esc(e.chat)}</pre></details>` : ''}`
         : `<div class="card"><div class="card-h"><h3>Emails to ${esc(first(e.name))}</h3><span class="small muted">${toThem.length}</span></div>${mailList(toThem, 'No emails have been sent to them yet.')}
             <p class="small muted mail-note">${icon('chat', 14)} ${esc(first(e.name))} replies through their private conversation page rather than by email, so their messages appear in the Conversation tab.</p></div>
@@ -181,7 +181,8 @@
     const ro = $('#reopen'); if (ro) ro.onclick = ev => { e.status = 'open'; save('Reopened', ev.currentTarget); };
     const nr = $('#noreply'); if (nr) nr.onclick = ev => { e.needsReply = false; save('Marked as no reply needed', ev.currentTarget); };
     $('#note').onclick = ev => { const t = $('#noteTxt').value.trim(); if (!t) return toast('Write the note first', 'bad'); e.messages.push({ from: 'staff', internal: true, by: S.user.name, at: new Date().toISOString(), text: t }); save('Internal note added', ev.currentTarget); };
-    if (tab !== 'conversation') return;
+    const ro2 = $('#reopen2'); if (ro2) ro2.onclick = ev => { e.status = 'open'; save('Reopened', ev.currentTarget); };
+    if (tab !== 'conversation' || st === 'closed') return;
     $('#preview').onclick = () => { const t = $('#msg').value.trim(); if (!t) return toast('Write a reply first', 'bad'); UI.viewEmail({ ...replyEmail(e, t, S.user.name), status: 'preview', at: new Date().toISOString(), by: S.user.name }, C.site, when); };
     $('#send').onclick = ev => { const t = $('#msg').value.trim(); if (!t) return toast('Write a reply first', 'bad'); const by = S.user.name;
       busy(ev.currentTarget, async () => { const m = replyEmail(e, t, by); e.messages.push({ from: 'staff', by, at: new Date().toISOString(), text: t }); e.needsReply = false; if ($('#closeToo').checked) e.status = 'closed';
