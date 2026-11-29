@@ -9,8 +9,8 @@
   const ago = at => { const m = Math.round((Date.now() - new Date(at)) / 60000); return m < 1 ? 'just now' : m < 60 ? plural(m, 'minute') + ' ago' : m < 1440 ? plural(Math.round(m / 60), 'hour') + ' ago' : plural(Math.round(m / 1440), 'day') + ' ago'; };
   const dur = ms => { const h = ms / 3600e3; return h < 1 ? plural(Math.max(1, Math.round(h * 60)), 'minute') : h < 48 ? (Math.round(h * 10) / 10) + (Math.round(h * 10) === 10 ? ' hour' : ' hours') : plural(Math.round(h / 24), 'day'); };
   const first = n => String(n || '').trim().split(/\s+/).find(w => !/^(mr|mrs|ms|miss|dr)\.?$/i.test(w)) || 'there';
-  const ROLES = { owner: ['Owner', 'Everything, including users and roles', ['overview', 'enquiries', 'applications', 'text', 'menu', 'users', 'activity']], manager: ['Manager', 'Enquiries, applications, website text and menu', ['overview', 'enquiries', 'applications', 'text', 'menu', 'activity']],
-    membership: ['Membership secretary', 'Applications and enquiries', ['overview', 'applications', 'enquiries']], staff: ['Enquiries team', 'Enquiries only', ['overview', 'enquiries']], editor: ['Website editor', 'Website text and menu', ['text', 'menu']] };
+  const ROLES = { owner: ['Owner', 'Everything, including users and roles', ['overview', 'enquiries', 'applications', 'pages', 'text', 'menu', 'users', 'activity']], manager: ['Manager', 'Enquiries, applications, pages and menu', ['overview', 'enquiries', 'applications', 'pages', 'text', 'menu', 'activity']],
+    membership: ['Membership secretary', 'Applications and enquiries', ['overview', 'applications', 'enquiries']], staff: ['Enquiries team', 'Enquiries only', ['overview', 'enquiries']], editor: ['Website editor', 'Pages, wording and menu', ['pages', 'text', 'menu']] };
   const can = what => ((ROLES[S.user && S.user.role] || ROLES.staff)[2]).includes(what);
   const TOPICS = { general: 'General enquiry', golf: 'Tee times & green fees', membership: 'Membership', lessons: 'Lessons & Swing Studio', society: 'Society or golf day', meeting: 'Meeting or conference', function: 'Private function or wedding', wake: 'Wake or celebration of life', sponsor: 'Sponsorship', other: 'Something else' };
   const APP_ST = { new: 'New', review: 'In review', accepted: 'Accepted', declined: 'Declined', withdrawn: 'Withdrawn' };
@@ -47,7 +47,7 @@
     const setup = () => { card.innerHTML = `<img class="auth-crest" src="crest.png" alt="" width="64" height="64"><p class="eyebrow">First time</p><h1>Set up the admin</h1><p class="muted">Create the first account. You will be the owner and can add other people afterwards.</p>
       <form id="su" class="form"><label class="f">Your name<input class="inp" name="name" required autocomplete="name"></label><label class="f">Email<input class="inp" name="email" type="email" required autocomplete="username"></label>
       <label class="f">Password<input class="inp" name="pass" type="password" required autocomplete="new-password"></label><div id="meter"></div>
-      <label class="f">GitHub key <small>Fine-grained token with Contents read and write on ${C.adminRepo}, ${C.dataRepo} and ${C.siteRepo}</small><input class="inp" name="token" required autocomplete="off" spellcheck="false"></label>
+      <label class="f"><span class="lt">GitHub key <small>Fine-grained token with Contents read and write on ${C.adminRepo}, ${C.dataRepo} and ${C.siteRepo}</small></span><input class="inp" name="token" required autocomplete="off" spellcheck="false"></label>
       <p class="small muted">${icon('lock', 14)} The key is encrypted with your password before it is saved, and is never stored in readable form.</p>
       <button class="btn pri wide" type="submit">Create my account</button><p class="err" id="suErr"></p></form>`;
       Sec.meter($('#su').pass, () => ({ email: $('#su').email.value, name: $('#su').name.value }), $('#meter'));
@@ -56,12 +56,12 @@
   }
 
   // ---------- shell ----------
-  const NAV = [['overview', 'Overview'], ['enquiries', 'Enquiries'], ['applications', 'Applications'], ['text', 'Website text'], ['menu', 'Menu'], ['users', 'Users & roles'], ['activity', 'Activity'], ['account', 'My account']];
-  const TITLES = { overview: 'Overview', enquiries: 'Enquiries', enquiry: 'Enquiry', applications: 'Applications', application: 'Application', text: 'Website text', menu: 'Menu', users: 'Users & roles', activity: 'Activity', account: 'My account' };
+  const NAV = [['overview', 'Overview'], ['enquiries', 'Enquiries'], ['applications', 'Applications'], ['pages', 'Pages'], ['text', 'Miscellaneous text'], ['menu', 'Menu'], ['users', 'Users & roles'], ['activity', 'Activity'], ['account', 'My account']];
+  const TITLES = { overview: 'Overview', enquiries: 'Enquiries', enquiry: 'Enquiry', applications: 'Applications', application: 'Application', pages: 'Pages', text: 'Miscellaneous text', menu: 'Menu', users: 'Users & roles', activity: 'Activity', account: 'My account' };
   const navOpen = o => { document.body.classList.toggle('nav-open', o); document.documentElement.classList.toggle('nav-lock', o); };
   function shell() {
     const nE = S.data.enquiries.filter(e => e.status !== 'closed' && e.needsReply).length, nA = S.data.applications.filter(a => a.status === 'new').length;
-    $('#side').innerHTML = `<div class="side-top"><a class="brand" href="#/${can('overview') ? 'overview' : 'text'}"><img src="crest.png" alt=""><span><b>Haverhill Golf Club</b><small>Admin</small></span></a><button class="icon-btn side-x" id="sideX" aria-label="Close menu">${icon('x', 20)}</button></div>
+    $('#side').innerHTML = `<div class="side-top"><a class="brand" href="#/${can('overview') ? 'overview' : 'pages'}"><img src="crest.png" alt=""><span><b>Haverhill Golf Club</b><small>Admin</small></span></a><button class="icon-btn side-x" id="sideX" aria-label="Close menu">${icon('x', 20)}</button></div>
       <nav>${NAV.filter(([k]) => k === 'account' || can(k)).map(([k, t]) => `<a href="#/${k}" data-r="${k}">${icon(k)}<span>${t}</span>${k === 'enquiries' && nE ? `<span class="cnt">${nE}</span>` : k === 'applications' && nA ? `<span class="cnt">${nA}</span>` : ''}</a>`).join('')}</nav>
       <div class="me">${avatar(S.user.name, 34)}<span><b>${esc(S.user.name)}</b><small>${esc((ROLES[S.user.role] || [''])[0])}</small></span><button class="icon-btn" id="out" title="Sign out" aria-label="Sign out">${icon('out')}</button></div>`;
     $('#out').onclick = async () => { if (await UI.confirmBox('Sign out?', 'You will need your password to sign in again.', 'Sign out')) St.signOut(); };
@@ -71,14 +71,15 @@
   }
   const stamp = () => { const s = $('#stamp'); if (s && S.loadedAt) s.textContent = 'Updated ' + ago(S.loadedAt); };
   async function boot2() { app.hidden = false; loader(false); shell();
-    if (!location.hash || location.hash === '#/') location.hash = '#/' + (can('overview') ? 'overview' : 'text'); else route();
+    St.photos().then(p => { Object.assign(UI.photos, p); if (Object.keys(p).length) { shell(); markNav(); route(); } }).catch(() => {});
+    if (!location.hash || location.hash === '#/') location.hash = '#/' + (can('overview') ? 'overview' : 'pages'); else route();
     setInterval(stamp, 30000);
     setInterval(async () => { if (document.hidden) return; try { const sig = () => JSON.stringify([S.data.enquiries.length, S.data.applications.length, S.data.outbox.length]), before = sig(); await St.loadAll(); stamp(); if (sig() !== before) { shell(); markNav(); if (/^#\/(overview|enquiries|applications)/.test(location.hash)) route(); } } catch (e) {} }, 120000); }
   const markNav = () => { const name = location.hash.replace(/^#\/?/, '').split('/')[0]; $$('#side nav a').forEach(x => x.classList.toggle('on', x.dataset.r === (name === 'enquiry' ? 'enquiries' : name === 'application' ? 'applications' : name))); };
   async function route() {
-    const [name, a, b] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+    const [name, a, b, c] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
     markNav(); $('#crumb').textContent = TITLES[name] || ''; stamp();
-    const V = { overview: [overview, 'overview'], enquiries: [enquiries, 'enquiries'], enquiry: [enquiry, 'enquiries'], applications: [applications, 'applications'], application: [application, 'applications'], text: [text, 'text'], menu: [() => window.HGCMenuView(view, St, toast, busy, esc), 'menu'], users: [usersV, 'users'], activity: [activity, 'activity'], account: [account, null] }[name];
+    const V = { overview: [overview, 'overview'], enquiries: [enquiries, 'enquiries'], enquiry: [enquiry, 'enquiries'], applications: [applications, 'applications'], application: [application, 'applications'], pages: [() => { const P = PV(); return a === 'new' ? P.custom(null) : a === 'edit' ? P.edit(b, c) : a === 'custom' ? P.custom(b) : P.list(); }, 'pages'], text: [text, 'text'], menu: [() => window.HGCMenuView(view, St, toast, busy, esc), 'menu'], users: [usersV, 'users'], activity: [activity, 'activity'], account: [account, null] }[name];
     navOpen(false);
     if (!V || (V[1] && !can(V[1]))) { view.innerHTML = `<div class="empty">${icon('lock', 28)}<p>You don’t have access to this page.</p></div>`; return; }
     view.classList.remove('in'); void view.offsetWidth;
@@ -86,6 +87,7 @@
     view.classList.add('in'); scrollTo(0, 0); centreTab();
   }
   addEventListener('hashchange', () => { if (S.user) route(); });
+  let pv = null; const PV = () => pv || (pv = window.HGCPagesView(view, St, { busy, when, can }));
   // on phones the tab strip scrolls sideways: keep the chosen tab in view
   const centreTab = () => { const t = $('.tabs'), on = t && $('a.on', t); if (on && t.scrollWidth > t.clientWidth) t.scrollLeft = on.offsetLeft - (t.clientWidth - on.offsetWidth) / 2; };
 
@@ -163,7 +165,7 @@
           <div class="card"><div class="card-h"><h3>Alerts sent to the club</h3><span class="small muted">${toClub.length}</span></div>${mailList(toClub, 'No alerts for this enquiry.')}</div>`}
       </div>
       <div><div class="card"><h3>Contact</h3><dl><dt>Email</dt><dd><a href="mailto:${esc(e.email)}">${esc(e.email)}</a></dd>${e.phone ? `<dt>Phone</dt><dd><a href="tel:${esc(e.phone.replace(/\s/g, ''))}">${esc(e.phone)}</a></dd>` : ''}
-          <dt>Type</dt><dd><select class="inp sm" id="type">${Object.entries(TOPICS).map(([k, t]) => `<option value="${k}" ${e.topic === k ? 'selected' : ''}>${t}</option>`).join('')}</select></dd>
+          <dt>Type</dt><dd><span class="tag">${esc(e.topicLabel || TOPICS[e.topic] || e.topic)}</span></dd>
           ${Object.entries(e.details || {}).map(([k, v]) => `<dt>${esc(DETAIL[k] || k)}</dt><dd>${esc(v)}</dd>`).join('')}${e.page ? `<dt>Sent from</dt><dd>${esc(e.page)}</dd>` : ''}</dl>
           <a class="btn sm ghost link-btn" href="${esc(link)}" target="_blank" rel="noopener">${icon('link', 14)} Their conversation page</a><p class="small muted">What they see. Changes appear there about a minute after you make them.</p></div>
         <div class="card"><h3>History</h3><ul class="hist">${(e.history || []).slice().reverse().map(h => `<li><span class="hist-dot"></span><span><b>${esc(h.what)}</b>${h.by ? ' · ' + esc(h.by) : ''}<small>${when(h.at)}</small></span></li>`).join('')}</ul></div></div></div>`;
@@ -173,7 +175,6 @@
     const cl = $('#close'); if (cl) cl.onclick = ev => { e.status = 'closed'; e.needsReply = false; save('Closed', ev.currentTarget); };
     const ro = $('#reopen'); if (ro) ro.onclick = ev => { e.status = 'open'; save('Reopened', ev.currentTarget); };
     const nr = $('#noreply'); if (nr) nr.onclick = ev => { e.needsReply = false; save('Marked as no reply needed', ev.currentTarget); };
-    $('#type').onchange = ev => { e.topic = ev.target.value; e.topicLabel = TOPICS[e.topic]; save('Type changed to ' + e.topicLabel, ev.target); };
     if (tab !== 'conversation') return;
     $('#preview').onclick = () => { const t = $('#msg').value.trim(); if (!t) return toast('Write a reply first', 'bad'); UI.viewEmail({ ...replyEmail(e, t, S.user.name), status: 'preview', at: new Date().toISOString(), by: S.user.name }, C.site, when); };
     $('#send').onclick = ev => { const t = $('#msg').value.trim(); if (!t) return toast('Write a reply first', 'bad'); const by = S.user.name;
@@ -227,27 +228,32 @@
         St.audit(`Application ${a.id}: emailed`, a.id); await St.loadAll().catch(() => {}); application(id); toast('Email sent'); }, 'Sending…'); };
   }
 
-  // ---------- website text ----------
-  let TX = null, txq = '';
-  async function text(page) {
-    if (!TX) { view.innerHTML = '<div class="empty"><span class="spin"></span><p>Loading the website text…</p></div>'; TX = await St.content(); }
-    const pages = TX.catalog.pages, cur = page && pages.some(p => p.file === page) ? page : null, q = txq.toLowerCase();
-    const items = TX.catalog.items.filter(i => (cur ? i.page === cur : !!q) && (!q || (i.text + ' ' + (TX.text[i.key] || '')).toLowerCase().includes(q)));
-    const edited = k => typeof TX.text[k] === 'string' && TX.text[k].trim();
-    view.innerHTML = `<div class="vh"><div><p class="eyebrow">Website</p><h1>Website text</h1><p class="muted">Change the wording of any heading or paragraph. Changes go live on the website within a minute of saving.</p></div></div>
-      <div class="filters"><select class="inp" id="pg"><option value="">Choose a page…</option>${pages.map(p => `<option value="${p.file}" ${p.file === cur ? 'selected' : ''}>${esc(p.title)}${TX.catalog.items.some(i => i.page === p.file && edited(i.key)) ? ' ●' : ''}</option>`).join('')}</select>${searchBox('tq', 'Or search all pages for wording…', txq)}</div>
-      ${cur ? `<p class="small"><a href="${C.site}${cur}" target="_blank" rel="noopener">${icon('link', 14)} Open this page on the website</a></p>` : ''}
-      ${items.length ? `<form id="txf" class="txlist">${items.map(i => `<div class="txi ${edited(i.key) ? 'edited' : ''}"><div class="txh"><span class="tag">${{ h1: 'Page title', h2: 'Heading', h3: 'Sub-heading', p: 'Paragraph', li: 'List item', figcaption: 'Caption', cite: 'Quote credit' }[i.tag] || i.tag}</span>${!cur ? `<small>${esc((pages.find(p => p.file === i.page) || {}).title)}</small>` : ''}${edited(i.key) ? '<small class="ed">Edited</small>' : ''}</div>
-          <textarea class="inp" name="${esc(i.key)}" rows="${Math.min(8, Math.ceil(i.text.length / 90) + 1)}">${esc(edited(i.key) ? TX.text[i.key] : i.text)}</textarea>${edited(i.key) ? `<p class="small muted">Original: ${esc(i.text)} <a href="#" data-reset="${esc(i.key)}">Restore the original</a></p>` : ''}</div>`).join('')}
-        <div class="savebar"><button class="btn pri" type="submit">Save changes</button><span class="small muted">Only boxes you change are saved.</span></div></form>` : `<div class="empty">${icon('text', 30)}<p>${cur || q ? 'No text found.' : 'Choose a page, or search for some wording.'}</p></div>`}`;
-    $('#pg').onchange = e => { txq = ''; location.hash = '#/text/' + e.target.value; };
-    const tq = $('#tq'); tq.onchange = () => { txq = tq.value.trim(); text(cur); };
-    $$('[data-reset]').forEach(x => x.onclick = async e => { e.preventDefault(); delete TX.text[x.dataset.reset]; await St.saveContent(TX.text, 'restored original wording'); toast('Original wording restored'); text(cur); });
-    const f = $('#txf'); if (f) f.onsubmit = ev => { ev.preventDefault(); let n = 0;
-      for (const ta of $$('textarea', f)) { const it = TX.catalog.items.find(i => i.key === ta.name), v = ta.value.trim(); const before = edited(ta.name) ? TX.text[ta.name] : it.text;
-        if (v === before) continue; if (!v || v === it.text) delete TX.text[ta.name]; else TX.text[ta.name] = v; n++; }
+  // ---------- miscellaneous text: wording on every page (header and footer) and the announcement bar ----------
+  async function text() {
+    view.innerHTML = '<div class="empty"><span class="spin"></span><p>Loading…</p></div>';
+    const d = await St.siteContent(), items = d.catalog.items.filter(i => i.page === '*'), n0 = d.notice || {};
+    const edited = k => typeof d.text[k] === 'string' && d.text[k].trim();
+    view.innerHTML = `<div class="vh"><div><p class="eyebrow">Website</p><h1>Miscellaneous text</h1><p class="muted">Wording that appears on every page, and an announcement bar for news such as course closures. Page wording and pictures are under <a href="#/pages">Pages</a>.</p></div></div>
+      <div class="card"><div class="card-h"><h3>Announcement bar</h3><label class="chk"><input type="checkbox" id="nOn" ${n0.on ? 'checked' : ''}> <span>Show on the website</span></label></div>
+        <div class="notice-prev" id="nPrev"></div>
+        <div class="form"><label class="f">Message<input class="inp" id="nText" value="${esc(n0.text || '')}" maxlength="160" placeholder="For example, The course is closed today due to frost"></label>
+          <div class="two"><label class="f"><span class="lt">Link <small>optional: a page such as visitors.html, or https://…</small></span><input class="inp" id="nLink" value="${esc(n0.link || '')}"></label><label class="f">Link wording<input class="inp" id="nLinkText" value="${esc(n0.linkText || '')}" placeholder="Find out more"></label></div>
+          <div><button class="btn pri" id="nSave">Save announcement</button></div></div></div>
+      <div class="card-h"><h3>On every page</h3><span class="small muted">Header and footer</span></div>
+      <form id="txf" class="txlist">${items.map(i => `<div class="txi ${edited(i.key) ? 'edited' : ''}"><div class="txh"><span class="tag">${i.tag === 'h4' ? 'Footer heading' : 'Link'}</span>${edited(i.key) ? '<small class="ed">Edited</small>' : ''}</div>
+          <input class="inp" name="${esc(i.key)}" value="${esc(edited(i.key) ? d.text[i.key] : i.text)}">${edited(i.key) ? `<p class="small muted">Original: ${esc(i.text)} <a href="#" data-reset="${esc(i.key)}">Restore the original</a></p>` : ''}</div>`).join('')}
+        <div class="savebar"><button class="btn pri" type="submit">Save changes</button><span class="small muted">Changes go live within a minute.</span></div></form>`;
+    const prev = () => { const t = $('#nText').value.trim(); $('#nPrev').innerHTML = t ? `<div class="nb ${$('#nOn').checked ? '' : 'off'}"><span>${esc(t)}</span>${$('#nLink').value.trim() ? `<u>${esc($('#nLinkText').value.trim() || 'Find out more')}</u>` : ''}<b>×</b></div><p class="small muted">${$('#nOn').checked ? 'How it looks at the top of every page.' : 'Hidden: tick “Show on the website” to switch it on.'}</p>` : '<p class="small muted">No announcement.</p>'; };
+    ['nText', 'nLink', 'nLinkText'].forEach(id => $('#' + id).oninput = prev); $('#nOn').onchange = prev; prev();
+    $('#nSave').onclick = ev => { const t = $('#nText').value.trim(), on = $('#nOn').checked, link = $('#nLink').value.trim();
+      if (on && !t) return toast('Write the message first', 'bad'); if (link && !/^(https?:\/\/|[\w.-]+\.html)/.test(link)) return toast('The link should be a page such as visitors.html, or start with https://', 'bad');
+      busy(ev.currentTarget, async () => { await St.saveContent(null, 'announcement bar ' + (on ? 'on' : 'off'), { notice: { on, text: t, link, linkText: $('#nLinkText').value.trim(), id: Date.now().toString(36) } }); toast(on ? 'Announcement is live within a minute' : 'Announcement saved (hidden)'); }); };
+    $$('[data-reset]').forEach(x => x.onclick = async e => { e.preventDefault(); delete d.text[x.dataset.reset]; await St.saveContent(d.text, 'restored original wording'); toast('Original wording restored'); text(); });
+    $('#txf').onsubmit = ev => { ev.preventDefault(); let n = 0;
+      for (const ta of $$('input.inp', ev.target)) { const it = items.find(i => i.key === ta.name), v = ta.value.trim(), before = edited(ta.name) ? d.text[ta.name] : it.text;
+        if (v === before) continue; if (!v || v === it.text) delete d.text[ta.name]; else d.text[ta.name] = v; n++; }
       if (!n) return toast('Nothing has changed', 'bad');
-      busy($('button[type=submit]', f), async () => { await St.saveContent(TX.text, `${n} change${n > 1 ? 's' : ''}${cur ? ' on ' + cur : ''}`); toast(`Saved ${n} change${n > 1 ? 's' : ''}. Live within a minute.`); text(cur); }); };
+      busy($('button[type=submit]', ev.target), async () => { await St.saveContent(d.text, `${n} change${n > 1 ? 's' : ''} to shared wording`); toast('Saved. Live within a minute.'); text(); }); };
   }
 
   // ---------- users and roles ----------
@@ -274,11 +280,16 @@
   }
   function account() {
     view.innerHTML = `<div class="vh person"><div class="ph">${avatar(S.user.name, 56)}<div><p class="eyebrow">You</p><h1>${esc(S.user.name)}</h1><p class="muted">${esc(S.user.email || '')}${S.user.email ? ' · ' : ''}${esc((ROLES[S.user.role] || [''])[0])}</p></div></div></div>
+      <div class="card photo-card"><div class="photo-row"><span id="myPhoto">${avatar(S.user.name, 84)}</span><div><h3>Profile picture</h3><p class="small muted">Shown next to your name, your replies and your activity. Use a clear photo of your face; the middle of the photo is used.</p>
+        <div class="acts"><label class="btn sm"><input type="file" id="photoF" accept="image/jpeg,image/png,image/webp" hidden>${UI.photos[S.user.name] ? 'Change picture' : 'Upload a picture'}</label>${UI.photos[S.user.name] ? '<button class="btn sm ghost" id="photoX">Remove</button>' : ''}</div></div></div></div>
       <div class="cols"><div class="card"><h3>Change your password</h3><form id="pw" class="form"><label class="f">Current password<input class="inp" name="cur" type="password" required autocomplete="current-password"></label><label class="f">New password<input class="inp" name="next" type="password" required autocomplete="new-password"></label><div id="meter"></div><div><button class="btn pri" type="submit">Change password</button></div></form></div>
       <div class="card"><h3>Fingerprint or face sign-in</h3><p class="muted small">Sign in on this device with your fingerprint, face or device PIN instead of your password.</p>${Sec.bioAvailable ? '<button class="btn" id="bio">Set up on this device</button>' : '<p class="small muted">This device or browser doesn’t support it.</p>'}</div></div>`;
     Sec.meter($('#pw').next, () => ({ email: S.user.email, name: S.user.name }), $('#meter'));
     $('#pw').onsubmit = ev => { ev.preventDefault(); const f = ev.target; busy($('button', f), async () => { await St.changePassword(f.cur.value, f.next.value); f.reset(); toast('Password changed'); }); };
     const b = $('#bio'); if (b) b.onclick = () => busy(b, async () => { await St.bioSetup(); toast('Fingerprint sign-in is set up on this device'); });
+    $('#photoF').onchange = async e => { const f = e.target.files[0]; if (!f) return; const lab = e.target.parentElement; lab.classList.add('disabled'); lab.lastChild.textContent = 'Uploading…';
+      try { UI.photos[S.user.name] = await St.savePhoto(f); St.audit('Profile picture updated'); toast('Profile picture saved'); shell(); markNav(); account(); } catch (err) { toast(err.message, 'bad'); account(); } };
+    const px = $('#photoX'); if (px) px.onclick = ev => busy(ev.currentTarget, async () => { await St.removePhoto(); delete UI.photos[S.user.name]; toast('Profile picture removed'); shell(); markNav(); account(); });
   }
 
   // ---------- start ----------

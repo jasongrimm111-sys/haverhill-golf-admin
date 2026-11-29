@@ -5,6 +5,7 @@
     overview: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
     enquiries: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
     applications: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/>',
+    pages: '<path d="M15 2H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6z"/><path d="M15 2v4h4"/><path d="M9 11h6M9 15h4"/>',
     text: '<path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>',
     menu: '<path d="M3 6h18M3 12h18M3 18h12"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -34,7 +35,8 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // initials in a colour that stays the same for the same person
   const HUES = ['#2b5a40', '#8f6f45', '#3d5a73', '#6b4f6e', '#7a5a3a', '#40675f', '#5d6b2f', '#7b4a46'];
-  const avatar = (name, size = 36) => { const n = String(name || '?').trim(), i = n.split(/\s+/).filter(w => /^[A-Za-z]/.test(w) && !/^(mr|mrs|ms|miss|dr)\.?$/i.test(w)), t = ((i[0] || '?')[0] + ((i[1] || '')[0] || '')).toUpperCase();
+  const photos = {};   // name -> picture (profile pictures of admin users)
+  const avatar = (name, size = 36) => { if (photos[name]) return `<img class="av" src="${photos[name]}" alt="" style="width:${size}px;height:${size}px">`; const n = String(name || '?').trim(), i = n.split(/\s+/).filter(w => /^[A-Za-z]/.test(w) && !/^(mr|mrs|ms|miss|dr)\.?$/i.test(w)), t = ((i[0] || '?')[0] + ((i[1] || '')[0] || '')).toUpperCase();
     let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `<span class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .38)}px;background:${HUES[h % HUES.length]}" aria-hidden="true">${esc(t)}</span>`; };
 
   // dialogs
@@ -69,5 +71,5 @@
       onOpen: el => { const f = el.querySelector('iframe'); f.srcdoc = renderEmail(m, site); f.onload = () => { try { f.style.height = Math.min(1400, f.contentDocument.documentElement.scrollHeight + 4) + 'px'; } catch (e) {} }; } });
   }
   function toast(t, kind = 'ok') { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast ' + kind; d.setAttribute('role', 'status'); d.innerHTML = icon(kind === 'bad' ? 'x' : 'check', 16) + `<span>${esc(t)}</span>`; document.body.appendChild(d); setTimeout(() => d.classList.add('out'), 3000); setTimeout(() => d.remove(), 3300); }
-  window.HGCUI = { icon, avatar, modal, confirmBox, promptBox, infoBox, viewEmail, renderEmail, status, KIND, toast, esc };
+  window.HGCUI = { photos, icon, avatar, modal, confirmBox, promptBox, infoBox, viewEmail, renderEmail, status, KIND, toast, esc };
 })();

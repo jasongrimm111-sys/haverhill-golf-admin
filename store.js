@@ -34,6 +34,11 @@
       repo: repo => api(`https://api.github.com/repos/${CONF.owner}/${repo}`),
       get: async (repo, p) => { const r = await api(url(repo, p) + `?ref=${CONF.branch}&t=${Date.now()}`); if (!r) return null; let text = r.content ? td.decode(unb64(r.content.replace(/\n/g, ''))) : null;
         if (text == null) { const raw = await fetch(url(repo, p) + `?ref=${CONF.branch}`, { headers: { ...H, Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' }); text = await raw.text(); } return { sha: r.sha, data: JSON.parse(text) }; },
+      meta: (repo, p) => api(url(repo, p) + `?ref=${CONF.branch}&t=${Date.now()}`),
+      list: async (repo, p) => { const r = await api(url(repo, p) + `?ref=${CONF.branch}&t=${Date.now()}`); return Array.isArray(r) ? r : []; },
+      putText: (repo, p, text, sha, message) => api(url(repo, p), { method: 'PUT', body: JSON.stringify({ message: message || 'Update ' + p, content: b64(te.encode(text)), sha: sha || undefined, branch: CONF.branch }) }),
+      putB64: (repo, p, content, sha, message) => api(url(repo, p), { method: 'PUT', body: JSON.stringify({ message: message || 'Add ' + p, content, sha: sha || undefined, branch: CONF.branch }) }),
+      del: (repo, p, sha, message) => api(url(repo, p), { method: 'DELETE', body: JSON.stringify({ message: message || 'Remove ' + p, sha, branch: CONF.branch }) }),
       put: (repo, p, data, sha, message) => api(url(repo, p), { method: 'PUT', body: JSON.stringify({ message: message || 'Update ' + p, content: b64(te.encode(JSON.stringify(data, null, 1) + '\n')), sha: sha || undefined, branch: CONF.branch }) })
     };
   }
@@ -110,7 +115,35 @@
   function audit(what, ref) { if (!S.gh || !what) return Promise.resolve(); return append('audit', [{ at: new Date().toISOString(), by: S.user ? S.user.name : 'Admin', what, ref: ref || undefined }], 'Activity: ' + what).catch(() => {}); }
   // ---------- website text ----------
   async function content() { const [cat, cur] = await Promise.all([fetch(CONF.site + 'content-catalog.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()), S.gh.get(CONF.siteRepo, 'content.json')]); return { catalog: cat, text: (cur && cur.data && cur.data.text) || {}, sha: cur && cur.sha }; }
-  async function saveContent(text, what) { const cur = await S.gh.get(CONF.siteRepo, 'content.json'); await S.gh.put(CONF.siteRepo, 'content.json', { updated: new Date().toISOString(), by: S.user.name, text }, cur && cur.sha, 'Website text: ' + what); audit('Website text: ' + what); }
+  async function saveContent(text, what, extra = {}) { const cur = await S.gh.get(CONF.siteRepo, 'content.json'), old = (cur && cur.data) || {};
+    await S.gh.put(CONF.siteRepo, 'content.json', { ...old, ...extra, text: text || old.text || {}, updated: new Date().toISOString(), by: S.user.name }, cur && cur.sha, 'Website: ' + what); audit('Website: ' + what); }
+  async function siteContent() { const [cat, cur, pg] = await Promise.all([fetch(CONF.site + 'content-catalog.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()), S.gh.get(CONF.siteRepo, 'content.json'), S.gh.get(CONF.siteRepo, 'pages.json')]);
+    const c = (cur && cur.data) || {}; return { catalog: cat, text: c.text || {}, img: c.img || {}, notice: c.notice || {}, custom: ((pg && pg.data) || {}).pages || [] }; }
+  async function allPages() { const [cat, pg] = await Promise.all([fetch(CONF.site + 'content-catalog.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()), S.gh ? S.gh.get(CONF.siteRepo, 'pages.json') : null]);
+    return cat.pages.concat((((pg && pg.data) || {}).pages || []).map(p => ({ file: p.slug + '.html', title: p.title, custom: true }))); }
+  // pictures: made web-sized in the browser (longest side 2000px, JPEG), then saved to img/uploads/ in the website
+  async function uploadImage(file) {
+    const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('That file could not be read')); r.readAsDataURL(file); });
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('That file isn’t a picture this browser can open (use JPG or PNG)')); i.src = url; });
+    const sc = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    const data = c.toDataURL('image/jpeg', .84), name = (file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'picture') + '-' + Date.now().toString(36) + '.jpg';
+    await S.gh.putB64(CONF.siteRepo, 'img/uploads/' + name, data.split(',')[1], undefined, 'Picture: ' + name); audit('Picture uploaded: ' + name);
+    return { path: 'uploads/' + name, preview: data, w: c.width, h: c.height }; }
+  async function uploads() { return (await S.gh.list(CONF.siteRepo, 'img/uploads')).filter(x => /\.(jpe?g|png|webp)$/i.test(x.name)).map(x => 'uploads/' + x.name); }
+  // pages created in the admin: pages.json holds what was entered; <slug>.html is the published page
+  async function savePage(pg, html, oldSlug) { const cur = await S.gh.get(CONF.siteRepo, 'pages.json'), list = ((cur && cur.data) || {}).pages || [];
+    const at = list.findIndex(x => x.slug === (oldSlug || pg.slug)), rec = { ...pg, updated: new Date().toISOString(), by: S.user.name }; if (at >= 0) list[at] = rec; else list.push(rec);
+    const f = pg.slug + '.html', meta = await S.gh.meta(CONF.siteRepo, f); await S.gh.putText(CONF.siteRepo, f, html, meta && meta.sha, 'Page: ' + pg.title);
+    if (oldSlug && oldSlug !== pg.slug) { const om = await S.gh.meta(CONF.siteRepo, oldSlug + '.html'); if (om) await S.gh.del(CONF.siteRepo, oldSlug + '.html', om.sha, 'Page renamed: ' + oldSlug); }
+    await S.gh.put(CONF.siteRepo, 'pages.json', { pages: list }, cur && cur.sha, 'Pages: ' + pg.title); audit((at >= 0 ? 'Page updated: ' : 'Page created: ') + pg.title); }
+  async function deletePage(slug) { const cur = await S.gh.get(CONF.siteRepo, 'pages.json'), list = (((cur && cur.data) || {}).pages || []), pg = list.find(x => x.slug === slug);
+    const meta = await S.gh.meta(CONF.siteRepo, slug + '.html'); if (meta) await S.gh.del(CONF.siteRepo, slug + '.html', meta.sha, 'Page removed: ' + slug);
+    await S.gh.put(CONF.siteRepo, 'pages.json', { pages: list.filter(x => x.slug !== slug) }, cur && cur.sha, 'Pages: removed ' + slug);
+    const m = await S.gh.get(CONF.siteRepo, 'menu.json'); if (m && m.data && m.data.groups && m.data.groups.some(g => g.items.some(i => i.href === slug + '.html'))) { m.data.groups.forEach(g => g.items = g.items.filter(i => i.href !== slug + '.html')); await S.gh.put(CONF.siteRepo, 'menu.json', { ...m.data, custom: true }, m.sha, 'Menu: removed ' + slug); }
+    audit('Page removed: ' + ((pg && pg.title) || slug)); }
+  async function addToMenu(group, item) { const r = await menu(), m = JSON.parse(JSON.stringify(r.menu)), g = m.groups.find(x => x.title === group); if (!g) throw new Error('That menu section wasn’t found');
+    g.items = g.items.filter(i => i.href !== item.href); g.items.push(item); await saveMenu(m, 'added ' + item.label + ' to ' + group); }
 
   // ---------- the website menu (menu.json in the website repository) ----------
   async function menu() { const [cur, def] = await Promise.all([S.gh.get(CONF.siteRepo, 'menu.json'), fetch(CONF.site + 'menu-default.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json())]); return { menu: (cur && cur.data) || def, def }; }
@@ -126,5 +159,18 @@
     const p = 'conversations/' + e.id + '.json';
     for (let i = 0; i < 3; i++) { try { const cur = await S.gh.get(CONF.siteRepo, p); await S.gh.put(CONF.siteRepo, p, { v: 1, iv: b64(iv), ct: b64(ct) }, cur && cur.sha, 'Conversation ' + e.id + ' (encrypted)'); return; } catch (err) { if (![409, 422].includes(err.status) || i === 2) throw err; } }
   }
-  root.HGCStore = { CONF, S, publishConversation, menu, saveMenu, resetMenu, getVault, signIn, resume, signOut, setup, users, addUser, setRole, removeUser, renameUser, changePassword, resetCreate, resetUse, bioSetup, bioSignIn, loadAll, saveItems, email, audit, content, saveContent };
+  const fid = id => String(id).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');   // account id, safe as a file name
+  async function photos() { const files = await S.gh.list(CONF.dataRepo, 'avatars'); if (!files.length) return {};
+    const v = await users().catch(() => ({ users: [] })), byId = Object.fromEntries(v.users.map(u => [fid(u.id), u.name])), out = {};
+    await Promise.all(files.filter(f => /\.jpg$/.test(f.name)).map(async f => { const id = f.name.replace(/\.jpg$/, ''), m = await S.gh.meta(CONF.dataRepo, 'avatars/' + f.name).catch(() => null);
+      if (m && m.content && byId[id]) out[byId[id]] = 'data:image/jpeg;base64,' + m.content.replace(/\n/g, ''); })); return out; }
+  async function savePhoto(file) {
+    const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('That file could not be read')); r.readAsDataURL(file); });
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('That file isn’t a picture this browser can open (use JPG or PNG)')); i.src = url; });
+    const side = Math.min(im.width, im.height), c = document.createElement('canvas'); c.width = c.height = 320; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 320, 320);
+    g.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, 320, 320);   // the middle square of the photo
+    const data = c.toDataURL('image/jpeg', .86), p = 'avatars/' + fid(S.user.id) + '.jpg', cur = await S.gh.meta(CONF.dataRepo, p);
+    await S.gh.putB64(CONF.dataRepo, p, data.split(',')[1], cur && cur.sha, 'Profile picture: ' + S.user.name); return data; }
+  async function removePhoto() { const p = 'avatars/' + fid(S.user.id) + '.jpg', cur = await S.gh.meta(CONF.dataRepo, p); if (cur) await S.gh.del(CONF.dataRepo, p, cur.sha, 'Profile picture removed: ' + S.user.name); }
+  root.HGCStore = { CONF, S, photos, savePhoto, removePhoto, siteContent, allPages, uploadImage, uploads, savePage, deletePage, addToMenu, publishConversation, menu, saveMenu, resetMenu, getVault, signIn, resume, signOut, setup, users, addUser, setRole, removeUser, renameUser, changePassword, resetCreate, resetUse, bioSetup, bioSignIn, loadAll, saveItems, email, audit, content, saveContent };
 })(this);

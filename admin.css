@@ -1,7 +1,7 @@
 /* Haverhill Golf Club admin (2026-11-30): the website's look, made for working in. */
 :root{--forest:#0e271e;--forest-2:#163a2c;--fairway:#2b5a40;--cream:#f4f1ea;--paper:#fbfaf6;--ink:#17211c;--muted:#66706a;--line:#e4ddcf;--line-2:#efe9de;--gold:#a8865a;--gold-2:#c9a979;--gold-soft:#f3ece0;--red:#a3372a;--ok:#2f6a47;
   --serif:"Newsreader",Georgia,serif;--sans:"Jost",system-ui,sans-serif;--r:10px;--sh:0 1px 2px rgba(14,39,30,.05),0 4px 14px rgba(14,39,30,.05);--sh2:0 24px 60px rgba(8,22,16,.22)}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{margin:0;max-width:100%;overflow-x:hidden}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{margin:0;max-width:100%}html{overflow-x:hidden}body{overflow-x:clip}
 body{background:var(--cream);color:var(--ink);font:400 15.5px/1.55 var(--sans);font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}a{color:var(--fairway)}img{max-width:100%}
 h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--forest);margin:0 0 .35em;letter-spacing:-.005em}h1{font-size:2.15rem;line-height:1.1}h2{font-size:1.5rem}h3{font-size:1.25rem}
@@ -191,3 +191,27 @@ html.modal-open,html.modal-open body,html.nav-lock,html.nav-lock body{overflow:h
   .tabs a{scroll-snap-align:start;padding:12px 12px;font-size:14.5px;flex:none}
   .tabs::after{content:"";flex:0 0 16px}
 }
+/* pages */
+.filters.one{grid-template-columns:minmax(0,1fr);max-width:480px}
+.pg-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--gold-soft);color:#8f6f45;flex:none}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.pic{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px;display:grid;gap:10px;box-shadow:var(--sh)}.pic.edited{border-color:var(--gold-2)}
+.pic-img{position:relative;aspect-ratio:16/10;border-radius:7px;overflow:hidden;background:var(--line-2)}.pic-img img{width:100%;height:100%;object-fit:cover;display:block}.pic-img .tag{position:absolute;left:8px;top:8px}
+.pic-acts{display:flex;gap:6px;flex-wrap:wrap}
+.drop{display:grid;justify-items:center;gap:4px;padding:22px;border:1.5px dashed #cfc5b2;border-radius:10px;background:var(--paper);text-align:center;cursor:pointer;transition:border-color .15s,background .15s}.drop:hover,.drop.over{border-color:var(--gold);background:var(--gold-soft)}.drop.busy{opacity:.6;pointer-events:none}.drop .ic{color:var(--gold)}
+.lib-h{margin:16px 0 8px}.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:46dvh;overflow-y:auto;padding:2px}
+.lib-i{padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;cursor:pointer;background:var(--line-2);aspect-ratio:4/3}.lib-i img{width:100%;height:100%;object-fit:cover;display:block}.lib-i:hover{border-color:var(--gold-2)}.lib-i.on{border-color:var(--forest);box-shadow:0 0 0 2px var(--gold)}
+.hero-pick{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}.hero-pick img{width:150px;height:90px;object-fit:cover;border-radius:6px}.hero-pick .acts{display:flex;gap:6px}
+.slug{display:flex;align-items:center;gap:4px;font-weight:400;font-size:14px;flex-wrap:wrap}.slug .inp{flex:1;min-width:120px}
+.blocks{display:grid;gap:12px;margin-bottom:14px}.blk{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--paper)}.blk-h{display:flex;justify-content:space-between;align-items:center}.blk-h .acts{display:flex;gap:2px}
+.icon-btn.sm{width:32px;height:32px;font-size:16px}.icon-btn:disabled{opacity:.3;cursor:default}
+.add-blk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.page-frame{height:72dvh}
+.notice-prev{margin-bottom:14px}.nb{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:6px;background:var(--gold);color:#fff;font-size:15px}.nb.off{opacity:.45}.nb span{flex:1}.nb u{font-weight:600}.nb b{font-size:20px;font-weight:400}
+.notice-prev p{margin:6px 0 0}
+/* profile picture */
+img.av{object-fit:cover;display:inline-block}
+.photo-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.photo-row h3{margin:0 0 4px}.photo-row p{margin:0 0 10px;max-width:56ch}.photo-row .acts{display:flex;gap:8px}
+label.btn.disabled{opacity:.6;pointer-events:none}
+
+label.f .lt{display:block}label.f .lt small{margin-left:6px}.req{color:var(--red)}

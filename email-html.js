@@ -18,7 +18,7 @@ function bodyHtml(text) {
   }).join('');
 }
 function emailHtml(text, o = {}) {
-  const site = (o.site || 'https://haverhill.grimmittgames.com/').replace(/\/?$/, '/'), image = o.internal ? null : (o.image ? site + 'img/' + o.image : null);
+  const site = (o.site || 'https://haverhill.grimmittgames.com/').replace(/\/?$/, '/'), image = o.internal ? null : (o.image ? site + 'img/email/' + String(o.image).split('/').pop() : null);   // wide 3:1 banner crops (img/email/)
   return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(o.subject || 'Haverhill Golf Club')}</title></head>
 <body style="margin:0;padding:0;background:#f5f1e8">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(o.preheader || '')}</div>
@@ -27,7 +27,7 @@ function emailHtml(text, o = {}) {
   <tr><td align="center" style="padding:0 0 22px"><a href="${esc(site)}" style="text-decoration:none"><img src="${esc(site)}img/crest.png" width="76" height="76" alt="" style="display:block;border:0;width:76px;height:76px"></a>
    <div style="font:400 24px/1.2 ${SERIF};color:#0e271e;margin-top:10px">Haverhill Golf Club</div><div style="font:600 10px/1.6 ${FONT};letter-spacing:.3em;text-transform:uppercase;color:#a8865a">Suffolk · Est. 1976</div></td></tr>
   <tr><td style="background:#ffffff;border:1px solid #ddd5c4;padding:${image ? '0 0 14px' : '30px 32px 14px'}">
-   ${image ? `<img src="${esc(image)}" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin:0 0 28px">` : ''}
+   ${image ? `<img src="${esc(image)}" width="600" height="200" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin:0 0 28px">` : ''}
    <div style="${image ? 'padding:0 32px' : ''}">${o.heading ? `<h1 style="margin:0 0 16px;font:400 30px/1.2 ${SERIF};color:#0e271e">${esc(o.heading)}</h1>` : ''}${bodyHtml(text)}</div></td></tr>
   <tr><td align="center" style="padding:22px 10px 6px;font:400 13px/1.7 ${FONT};color:#5f6a63">
    <div style="font:600 13px/1.4 ${FONT};color:#0e271e">Haverhill Golf Club</div>

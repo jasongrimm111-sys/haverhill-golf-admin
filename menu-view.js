@@ -4,7 +4,7 @@ window.HGCMenuView = function (view, St, toast, busy, esc) {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const PICS = ['holes/hole-11-1.jpg', 'course-1.jpg', 'course-3.jpg', 'course-5.jpg', 'course-8.jpg', 'course-9.jpg', 'course-12.jpg', 'swing-studio.jpg', 'clubhouse.jpg', 'meetings.jpg', 'first-tee.jpg', 'pro-shop.jpg'];
   let M = null, D = null, dirty = false;
-  const pages = () => fetch(St.CONF.site + 'content-catalog.json').then(r => r.json()).then(c => c.pages).catch(() => []);
+  const pages = () => (St.allPages ? St.allPages() : fetch(St.CONF.site + 'content-catalog.json').then(r => r.json()).then(c => c.pages)).catch(() => []);
   async function draw() {
     if (!M) { view.innerHTML = '<div class="empty">Loading the menu…</div>'; const r = await St.menu(); M = JSON.parse(JSON.stringify(r.menu)); D = r.def; M.groups.forEach(g => g.items.forEach(i => i.hidden = !!i.hidden)); M._pages = await pages(); }
     const opts = sel => `<option value="">Choose a page…</option>${M._pages.map(p => `<option value="${p.file}" ${p.file === sel ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}<option value="__url" ${sel && !M._pages.some(p => p.file === sel) ? 'selected' : ''}>Another address (link)…</option>`;
