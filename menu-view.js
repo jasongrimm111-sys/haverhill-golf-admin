@@ -30,7 +30,7 @@ window.HGCMenuView = function (view, St, toast, busy, esc) {
     $$('[data-up]', view).forEach(b => b.onclick = act(() => mv(M.groups, +b.dataset.up, -1)));
     $$('[data-down]', view).forEach(b => b.onclick = act(() => mv(M.groups, +b.dataset.down, 1)));
     $$('[data-hide]', view).forEach(b => b.onchange = act(() => { M.groups[+b.dataset.hide].hidden = !b.checked; }));
-    $$('[data-del]', view).forEach(b => b.onclick = () => { if (confirm('Remove this whole section from the menu?')) act(() => M.groups.splice(+b.dataset.del, 1))(); });
+    $$('[data-del]', view).forEach(b => b.onclick = () => { HGCUI.confirmBox('Remove this section?', 'The whole section and its pages will be removed from the menu when you save.', 'Remove', true).then(y => { if (y) act(() => M.groups.splice(+b.dataset.del, 1))(); }); });
     const gi = s => s.split('.').map(Number);
     $$('[data-iup]', view).forEach(b => b.onclick = act(() => { const [g, i] = gi(b.dataset.iup); mv(M.groups[g].items, i, -1); }));
     $$('[data-idown]', view).forEach(b => b.onclick = act(() => { const [g, i] = gi(b.dataset.idown); mv(M.groups[g].items, i, 1); }));
@@ -42,7 +42,7 @@ window.HGCMenuView = function (view, St, toast, busy, esc) {
     $('#gAdd', view).onclick = act(() => M.groups.push({ title: 'New section', hidden: false, intro: { heading: 'New section', img: 'course-1.jpg', text: '', cta: '', href: '' }, items: [] }));
     $('#mSave', view).onclick = e => { read(); for (const g of M.groups) for (const it of g.items) if (!it.href || !it.label) return toast(`Every page needs a link and a label (see “${g.title}”)`);
       busy(e.target, async () => { const { _pages, ...save } = M; await St.saveMenu(save, 'updated'); dirty = false; toast('Menu saved. Live within a minute.'); draw(); }); };
-    $('#mReset', view).onclick = e => { if (!confirm('Restore the original menu? Your changes to the menu will be lost.')) return; busy(e.target, async () => { await St.resetMenu(D); M = null; dirty = false; toast('Original menu restored'); draw(); }); };
+    $('#mReset', view).onclick = async e => { const btn = e.currentTarget; if (!await HGCUI.confirmBox('Restore the original menu?', 'Your changes to the menu will be lost.', 'Restore', true)) return; busy(btn, async () => { await St.resetMenu(D); M = null; dirty = false; toast('Original menu restored'); draw(); }); };
   }
   draw();
 };
