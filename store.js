@@ -17,7 +17,7 @@
   const importK = b => crypto.subtle.importKey('raw', unb64(b), 'AES-GCM', true, ['encrypt', 'decrypt']);
   async function boxWith(kB64, obj) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await importK(kB64), te.encode(JSON.stringify(obj)))); return { iv: b64(iv), ct: b64(ct) }; }
   async function openWith(kB64, box) { return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, await importK(kB64), unb64(box.ct)))); }
-  async function newMaster() { return b64(new Uint8Array(await crypto.subtle.exportKey('raw', await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt'])))); }
+  async function newMaster() { if (!window.crypto || !crypto.subtle) throw new Error('This page must be opened at https://admin.haverhill.grimmittgames.com (secure address). Please reload it there.'); return b64(new Uint8Array(await crypto.subtle.exportKey('raw', await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt'])))); }
   // "keep me signed in": the session is re-encrypted with a key that can't leave this browser (IndexedDB)
   const idb = () => new Promise((res, rej) => { const r = indexedDB.open('hgc-admin', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const idbDo = async (mode, fn) => { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('k', mode), st = tx.objectStore('k'), q = fn(st); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); };
