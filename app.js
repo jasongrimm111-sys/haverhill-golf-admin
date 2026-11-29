@@ -83,9 +83,11 @@
     if (!V || (V[1] && !can(V[1]))) { view.innerHTML = `<div class="empty">${icon('lock', 28)}<p>You don’t have access to this page.</p></div>`; return; }
     view.classList.remove('in'); void view.offsetWidth;
     try { await V[0](a, b); } catch (e) { console.error(e); view.innerHTML = `<div class="note bad">Something went wrong: ${esc(e.message)}</div>`; }
-    view.classList.add('in'); scrollTo(0, 0);
+    view.classList.add('in'); scrollTo(0, 0); centreTab();
   }
   addEventListener('hashchange', () => { if (S.user) route(); });
+  // on phones the tab strip scrolls sideways: keep the chosen tab in view
+  const centreTab = () => { const t = $('.tabs'), on = t && $('a.on', t); if (on && t.scrollWidth > t.clientWidth) t.scrollLeft = on.offsetLeft - (t.clientWidth - on.offsetWidth) / 2; };
 
   // ---------- shared ----------
   const eState = e => e.status === 'closed' ? 'closed' : e.needsReply ? 'reply' : 'waiting';
@@ -131,7 +133,7 @@
       <div class="filters">${searchBox('q', 'Search by name, email, reference or wording', eq.q)}<select class="inp" id="ty"><option value="">All types</option>${Object.entries(TOPICS).map(([k, t]) => `<option value="${k}" ${eq.type === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       <div class="list">${list()}</div>`;
     const qi = $('#q'); qi.oninput = () => { eq.q = qi.value; const pos = qi.selectionStart; enquiries(tab); const n2 = $('#q'); n2.focus(); n2.setSelectionRange(pos, pos); };
-    $('#ty').onchange = e => { eq.type = e.target.value; enquiries(tab); };
+    $('#ty').onchange = e => { eq.type = e.target.value; enquiries(tab); }; centreTab();
   }
   const replyEmail = (e, t, by) => { const link = `${C.site}enquiry.html?t=${e.id}&k=${e.key}`;
     return { to: e.email, subject: `Re: your enquiry to Haverhill Golf Club (${e.id})`, heading: 'A reply to your enquiry', image: 'holes/hole-11-1.jpg', kind: 'enquiry-reply', ref: e.id,
@@ -191,7 +193,7 @@
       <div class="filters">${searchBox('q', 'Search by name, email, reference or answer', aq.q)}<select class="inp" id="ty"><option value="">All membership types</option>${['Full', 'Young adult', 'Junior'].map(t => `<option ${aq.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       <div class="list">${rows.length ? rows.map(a => `<a class="row" href="#/application/${a.id}">${avatar(a.name)}<span class="grow"><span class="row-t"><b>${esc(a.name)}</b><span class="tag">${esc(a.category || '')}</span></span><span class="snip">${esc(a.email)}${a.fields && a.fields.town ? ' · ' + esc(a.fields.town) : ''}</span></span><span class="meta"><span class="pill sm ${a.status}">${esc(APP_ST[a.status] || a.status)}</span><small>${esc(a.id)} · ${ago(a.created)}</small></span>${icon('chev', 16)}</a>`).join('') : `<div class="empty">${icon('applications', 30)}<p>${aq.q || aq.type ? 'Nothing matches your search.' : 'No applications here.'}</p></div>`}</div>`;
     const qi = $('#q'); qi.oninput = () => { aq.q = qi.value; const pos = qi.selectionStart; applications(tab); const n2 = $('#q'); n2.focus(); n2.setSelectionRange(pos, pos); };
-    $('#ty').onchange = e => { aq.type = e.target.value; applications(tab); };
+    $('#ty').onchange = e => { aq.type = e.target.value; applications(tab); }; centreTab();
   }
   const appEmail = (a, t, by) => ({ to: a.email, subject: `Your membership application (${a.id})`, heading: 'Your membership application', image: 'course-8.jpg', kind: 'application-email', ref: a.id, text: `Dear ${(a.fields || {}).firstName || first(a.name)},\n\n${t}\n\nKind regards,\n${by}\nHaverhill Golf Club` });
   function application(id) {

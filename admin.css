@@ -184,3 +184,10 @@ html.modal-open,html.modal-open body,html.nav-lock,html.nav-lock body{overflow:h
   .person-row select{flex:1;min-width:0}.row-acts{width:100%}.row-acts .btn{flex:1}
   .mg .tbl,.mg .tbl tbody,.mg .tbl tr,.mg .tbl td{display:block;width:100%}.mg .tbl thead{display:none}.mg .tbl tr{padding:10px 0;border-bottom:1px solid var(--line-2)}.mg .tbl td{border:0;padding:4px 0;text-align:left}
 }
+/* phones: the tab strip runs edge to edge, scrolls smoothly sideways, snaps to tabs and fades at the edges to show there is more */
+@media (max-width:640px){
+  .tabs{margin:0 -16px 14px;padding:0 16px;gap:0;scroll-snap-type:x proximity;scroll-padding-inline:16px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 30px),transparent)}
+  .tabs a{scroll-snap-align:start;padding:12px 12px;font-size:14.5px;flex:none}
+  .tabs::after{content:"";flex:0 0 16px}
+}
