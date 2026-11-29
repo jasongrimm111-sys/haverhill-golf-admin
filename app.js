@@ -147,7 +147,10 @@
     const st = eState(e), link = `${C.site}enquiry.html?t=${e.id}&k=${e.key}`, mails = mailsFor(e.id), toThem = mails.filter(m => m.kind !== 'alert'), toClub = mails.filter(m => m.kind === 'alert');
     const tab = sub === 'emails' ? 'emails' : 'conversation';
     const mailOf = (m, i) => { if (m.internal) return null; if (m.from === 'staff') return toThem.find(x => x.kind === 'enquiry-reply' && String(x.text).includes(String(m.text).slice(0, 200))); return i === 0 ? toThem.find(x => x.kind === 'enquiry-received') : null; };
-    const thread = e.messages.map((m, i) => { const who = m.internal ? m.by : m.from === 'staff' ? (m.by || 'Club') : e.name, ml = mailOf(m, i);
+    const notes = e.messages.filter(m => m.internal), noteCard = list => `<div class="card notes"><div class="card-h"><h3>Internal notes</h3><span class="small muted">Only seen here</span></div>
+      ${list.length ? list.map(m => `<div class="msg note">${avatar(m.by, 28)}<div class="bubble"><div class="who"><b>${esc(m.by)}</b><span>${when(m.at)}</span></div><div class="txt">${esc(m.text).replace(/\n/g, '<br>')}</div></div></div>`).join('') : '<p class="small muted">No notes yet.</p>'}
+      <div class="note-new"><textarea class="inp" id="noteTxt" rows="3" placeholder="Add a note for the team…"></textarea><button class="btn" id="note">${icon('note', 16)} Add note</button></div></div>`;
+    const thread = e.messages.filter(m => !m.internal).map((m, i) => { const who = m.internal ? m.by : m.from === 'staff' ? (m.by || 'Club') : e.name, ml = mailOf(m, i);
       return `<div class="msg ${m.internal ? 'note' : m.from === 'staff' ? 'staff' : 'guest'}">${avatar(who, 32)}<div class="bubble"><div class="who"><b>${esc(m.internal ? who : m.from === 'staff' ? who : first(e.name))}</b>${m.internal ? ' <span class="tag">Internal note</span>' : ''}<span>${when(m.at)}</span></div><div class="txt">${esc(m.text).replace(/\n/g, '<br>')}</div>
         ${ml ? `<button class="mail-link" data-mail="${esc(ml.id)}">${icon('mail', 14)} ${m.from === 'staff' ? 'Emailed to them' : 'Confirmation emailed'} · ${UI.status(ml)} · View email</button>` : ''}</div></div>`; }).join('');
     view.innerHTML = `<a class="back" href="#/enquiries">${icon('back', 16)} All enquiries</a>
@@ -156,9 +159,10 @@
       <div class="cols"><div>
         <div class="seg"><a href="#/enquiry/${e.id}" class="${tab === 'conversation' ? 'on' : ''}">${icon('chat', 16)} Conversation</a><a href="#/enquiry/${e.id}/emails" class="${tab === 'emails' ? 'on' : ''}">${icon('mail', 16)} Emails <span class="cnt">${mails.length}</span></a></div>
         ${tab === 'conversation' ? `<div class="card"><div class="thread">${thread}</div>
-          <div class="composer"><label class="f">Reply to ${esc(first(e.name))}<textarea class="inp" id="msg" rows="6" placeholder="Write your reply…"></textarea></label>
-            <div class="acts"><button class="btn pri" id="send">${icon('send', 16)} Send reply</button><button class="btn" id="preview">${icon('eye', 16)} Preview email</button><button class="btn ghost" id="note">${icon('note', 16)} Add internal note</button><label class="chk"><input type="checkbox" id="closeToo"> <span>Close the enquiry too</span></label></div>
-            <p class="small muted">Emailed to ${esc(e.email)} with a private link so they can reply. Internal notes are only seen here.</p></div></div>
+          <div class="composer"><label class="f">Reply to ${esc(first(e.name))}<textarea class="inp" id="msg" rows="6" placeholder="Just answer their last message…"></textarea></label>
+            <p class="hint">${icon('mail', 14)} No need for a greeting or sign-off: the email adds “Dear ${esc(first(e.name))},” at the top and “Kind regards, ${esc(S.user.name)}” at the end. Use Preview email to see it.</p>
+            <div class="acts"><button class="btn pri" id="send">${icon('send', 16)} Send reply</button><button class="btn" id="preview">${icon('eye', 16)} Preview email</button><label class="chk"><input type="checkbox" id="closeToo"> <span>Close the enquiry too</span></label></div>
+            <p class="small muted">Emailed to ${esc(e.email)} with a private link so they can reply.</p></div></div>
           ${e.chat ? `<details class="card"><summary><b>Their “Ask the club” chat</b></summary><pre class="chat">${esc(e.chat)}</pre></details>` : ''}`
         : `<div class="card"><div class="card-h"><h3>Emails to ${esc(first(e.name))}</h3><span class="small muted">${toThem.length}</span></div>${mailList(toThem, 'No emails have been sent to them yet.')}
             <p class="small muted mail-note">${icon('chat', 14)} ${esc(first(e.name))} replies through their private conversation page rather than by email, so their messages appear in the Conversation tab.</p></div>
@@ -168,6 +172,7 @@
           <dt>Type</dt><dd><span class="tag">${esc(e.topicLabel || TOPICS[e.topic] || e.topic)}</span></dd>
           ${Object.entries(e.details || {}).map(([k, v]) => `<dt>${esc(DETAIL[k] || k)}</dt><dd>${esc(v)}</dd>`).join('')}${e.page ? `<dt>Sent from</dt><dd>${esc(e.page)}</dd>` : ''}</dl>
           <a class="btn sm ghost link-btn" href="${esc(link)}" target="_blank" rel="noopener">${icon('link', 14)} Their conversation page</a><p class="small muted">What they see. Changes appear there about a minute after you make them.</p></div>
+        ${noteCard(notes)}
         <div class="card"><h3>History</h3><ul class="hist">${(e.history || []).slice().reverse().map(h => `<li><span class="hist-dot"></span><span><b>${esc(h.what)}</b>${h.by ? ' · ' + esc(h.by) : ''}<small>${when(h.at)}</small></span></li>`).join('')}</ul></div></div></div>`;
     bindMails();
     if (e.key && (!e.published || e.published < (e.updated || e.created))) pub(e).then(() => { if (e.published) St.saveItems('enquiries', [e], `Enquiry ${e.id}: conversation page published`).catch(() => {}); });
@@ -175,6 +180,7 @@
     const cl = $('#close'); if (cl) cl.onclick = ev => { e.status = 'closed'; e.needsReply = false; save('Closed', ev.currentTarget); };
     const ro = $('#reopen'); if (ro) ro.onclick = ev => { e.status = 'open'; save('Reopened', ev.currentTarget); };
     const nr = $('#noreply'); if (nr) nr.onclick = ev => { e.needsReply = false; save('Marked as no reply needed', ev.currentTarget); };
+    $('#note').onclick = ev => { const t = $('#noteTxt').value.trim(); if (!t) return toast('Write the note first', 'bad'); e.messages.push({ from: 'staff', internal: true, by: S.user.name, at: new Date().toISOString(), text: t }); save('Internal note added', ev.currentTarget); };
     if (tab !== 'conversation') return;
     $('#preview').onclick = () => { const t = $('#msg').value.trim(); if (!t) return toast('Write a reply first', 'bad'); UI.viewEmail({ ...replyEmail(e, t, S.user.name), status: 'preview', at: new Date().toISOString(), by: S.user.name }, C.site, when); };
     $('#send').onclick = ev => { const t = $('#msg').value.trim(); if (!t) return toast('Write a reply first', 'bad'); const by = S.user.name;
@@ -182,7 +188,6 @@
         e.updated = new Date().toISOString(); (e.history = e.history || []).push({ at: e.updated, what: 'Replied' + (e.status === 'closed' ? ' and closed' : ''), by });
         await pub(e); await St.saveItems('enquiries', [e], `Enquiry ${e.id}: replied`); await St.email(m.to, m.subject, m.text, { kind: m.kind, ref: m.ref, heading: m.heading, image: m.image });
         St.audit(`Enquiry ${e.id}: replied`, e.id); await St.loadAll().catch(() => {}); shell(); markNav(); enquiry(id); toast('Reply sent'); }, 'Sending…'); };
-    $('#note').onclick = ev => { const t = $('#msg').value.trim(); if (!t) return toast('Write the note first', 'bad'); e.messages.push({ from: 'staff', internal: true, by: S.user.name, at: new Date().toISOString(), text: t }); save('Internal note added', ev.currentTarget); };
   }
 
   // ---------- applications ----------
@@ -211,15 +216,16 @@
           ${row('Address', [f.house, f.street, f.address2, f.town, f.county, f.postcode].filter(Boolean).join(', '))}</dl></div>
         <div class="card"><h3>Golf and membership</h3><dl>${row('Membership', a.category)}${row('Preferred start', f.start)}${row('Current or recent club', f.lastClub)}${row('Handicap Index', f.handicap)}${row('CDH number', f.cdh)}${row('Notes from applicant', f.message)}
           ${row('Agreed to the rules', f.rules)}${row('Understands resignation terms', f.resign)}${row('Read the privacy information', f.privacy)}${row('Happy to hear about events', f.marketing || 'No')}</dl></div>
-        <div class="card"><h3>Email the applicant</h3><div class="composer flat"><textarea class="inp" id="msg" rows="5" placeholder="For example, to confirm their subscription and next steps…"></textarea><div class="acts"><button class="btn pri" id="send">${icon('send', 16)} Send email</button><button class="btn" id="preview">${icon('eye', 16)} Preview email</button><button class="btn ghost" id="note">${icon('note', 16)} Add internal note</button></div><p class="small muted">Emails go to ${esc(a.email)}.</p></div></div>
+        <div class="card"><h3>Email the applicant</h3><div class="composer flat"><textarea class="inp" id="msg" rows="5" placeholder="For example, to confirm their subscription and next steps…"></textarea><p class="hint">${icon('mail', 14)} No need for a greeting or sign-off: the email adds “Dear ${esc((a.fields || {}).firstName || first(a.name))},” and “Kind regards, ${esc(S.user.name)}” for you.</p><div class="acts"><button class="btn pri" id="send">${icon('send', 16)} Send email</button><button class="btn" id="preview">${icon('eye', 16)} Preview email</button></div><p class="small muted">Emails go to ${esc(a.email)}.</p></div></div>
       </div><div>
         <div class="card"><div class="card-h"><h3>Emails</h3><span class="small muted">${mails.length}</span></div>${mailList(mails, 'No emails yet.')}</div>
-        <div class="card"><h3>Internal notes</h3>${(a.notes || []).map(m => `<div class="msg note">${avatar(m.by, 28)}<div class="bubble"><div class="who"><b>${esc(m.by)}</b><span>${when(m.at)}</span></div><div class="txt">${esc(m.text).replace(/\n/g, '<br>')}</div></div></div>`).join('') || '<p class="muted small">No notes yet.</p>'}</div>
+        <div class="card notes"><div class="card-h"><h3>Internal notes</h3><span class="small muted">Only seen here</span></div>${(a.notes || []).map(m => `<div class="msg note">${avatar(m.by, 28)}<div class="bubble"><div class="who"><b>${esc(m.by)}</b><span>${when(m.at)}</span></div><div class="txt">${esc(m.text).replace(/\n/g, '<br>')}</div></div></div>`).join('') || '<p class="muted small">No notes yet.</p>'}
+          <div class="note-new"><textarea class="inp" id="noteTxt" rows="3" placeholder="Add a note for the team…"></textarea><button class="btn" id="note">${icon('note', 16)} Add note</button></div></div>
         <div class="card"><h3>History</h3><ul class="hist">${(a.history || []).slice().reverse().map(h => `<li><span class="hist-dot"></span><span><b>${esc(h.what)}</b>${h.by ? ' · ' + esc(h.by) : ''}<small>${when(h.at)}</small></span></li>`).join('')}</ul></div></div></div>`;
     bindMails();
     const save = (what, btn) => busy(btn, async () => { a.updated = new Date().toISOString(); (a.history = a.history || []).push({ at: a.updated, what, by: S.user.name }); await St.saveItems('applications', [a], `Application ${a.id}: ${what}`); St.audit(`Application ${a.id}: ${what}`, a.id); shell(); markNav(); application(id); toast(what); });
     $$('[data-st]').forEach(b => b.onclick = ev => { a.status = b.dataset.st; save('Status: ' + APP_ST[a.status], ev.currentTarget); });
-    $('#note').onclick = ev => { const t = $('#msg').value.trim(); if (!t) return toast('Write the note first', 'bad'); (a.notes = a.notes || []).push({ internal: true, by: S.user.name, at: new Date().toISOString(), text: t }); save('Internal note added', ev.currentTarget); };
+    $('#note').onclick = ev => { const t = $('#noteTxt').value.trim(); if (!t) return toast('Write the note first', 'bad'); (a.notes = a.notes || []).push({ internal: true, by: S.user.name, at: new Date().toISOString(), text: t }); save('Internal note added', ev.currentTarget); };
     $('#preview').onclick = () => { const t = $('#msg').value.trim(); if (!t) return toast('Write the email first', 'bad'); UI.viewEmail({ ...appEmail(a, t, S.user.name), status: 'preview', at: new Date().toISOString(), by: S.user.name }, C.site, when); };
     $('#send').onclick = ev => { const t = $('#msg').value.trim(); if (!t) return toast('Write the email first', 'bad');
       busy(ev.currentTarget, async () => { const m = appEmail(a, t, S.user.name);
