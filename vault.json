@@ -1,0 +1,23 @@
+{
+ "v": 1,
+ "tokenBox": {
+  "iv": "MNmy6/AQ9PwRmKIg",
+  "ct": "wBPKfODBtAW7xYztcMi04zSDmx6EqYWpX92X+4yx9rJs15nnp0rN/QQVi4+zX6cTR4IyHc2JyTkxbUM2/6mQaQUnsAQfDrIynt8q3wjHxmWTrkAu0P4Cy2cTfblY1vjZcooMchSzhaB0bSOQLLEIcNmPh/MrZRuWoA=="
+ },
+ "users": [
+  {
+   "id": "KV8B+ShtCKg1tnYROkgmCZ3uPmjUdXctVG9fWOKVd8g",
+   "name": "Jason Grimmitt",
+   "role": "owner",
+   "protected": true,
+   "added": "2026-11-29T15:28:35.466Z",
+   "box": {
+    "kdf": "PBKDF2-SHA256",
+    "iter": 310000,
+    "salt": "Wqf0w8LRLNdKO6LgGEDQOA==",
+    "iv": "dmbVCvfQb8sLzfV0",
+    "ct": "OTmkkDz8hUczfh09SnabI8EJN0wYJYAj3O+YlwUCtI54VNuXC1oMSkTloxeJo9GqntTkaLM26dXxadvWmVX308rchSc="
+   }
+  }
+ ]
+}
